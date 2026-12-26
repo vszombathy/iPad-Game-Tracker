@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Valerie's iPad Game Tracker</title>
+
+  <!-- iPad Home Screen Web App Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Valerie's Games" />
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Smooth touch scrolling for iPad dropdowns & modals */
+    .touch-scroll {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Custom large iPad checkbox */
+    .game-checkbox {
+      width: 1.5rem;
+      height: 1.5rem;
+      accent-color: #4f46e5;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased pb-12">
+
+  <!-- Main Container -->
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 pt-5 sm:pt-7">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          Valerie's iPad Game Tracker
+        </h1>
+        <p class="text-sm sm:text-base text-slate-500 mt-1">
+          Track played titles, rate favorites, and discover your next iPad game.
+        </p>
+      </div>
+      <button
+        id="openAddModalBtn"
+        type="button"
+        class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-base px-5 py-3 rounded-xl shadow-sm transition cursor-pointer shrink-0"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Add Game</span>
+      </button>
+    </header>
+
+    <!-- Top Metric Dashboard Cards -->
+    <section aria-label="Game Statistics" class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+      <!-- Total Games (Clickable Filter: All) -->
+      <button
+        type="button"
+        id="metricAll"
+        data-filter="all"
+        class="metric-filter-card text-left bg-white rounded-2xl p-3.5 sm:p-4 border-2 border-indigo-600 shadow-sm transition cursor-pointer focus:outline-none"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Games</span>
+          <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">All</span>
+        </div>
+        <div id="statTotal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</div>
+      </button>
+
+      <!-- Played (Clickable Filter: Played) -->
+      <button
+        type="button"
+        id="metricPlayed"
+        data-filter="played"
+        class="metric-filter-card text-left bg-white rounded-2xl p-3.5 sm:p-4 border-2 border-slate-200 hover:border-emerald-300 shadow-sm transition cursor-pointer focus:outline-none"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Played</span>
+          <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Filter</span>
+        </div>
+        <div id="statPlayed" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</div>
+      </button>
+
+      <!-- To Play (Clickable Filter: To Play) -->
+      <button
+        type="button"
+        id="metricToPlay"
+        data-filter="toplay"
+        class="metric-filter-card text-left bg-white rounded-2xl p-3.5 sm:p-4 border-2 border-slate-200 hover:border-amber-300 shadow-sm transition cursor-pointer focus:outline-none"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">To Play</span>
+          <span class="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Filter</span>
+        </div>
+        <div id="statToPlay" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</div>
+      </button>
+
+      <!-- Completion % -->
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Completion</span>
+        <div id="statCompletion" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">0%</div>
+      </div>
+
+      <!-- Average Rating -->
+      <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Avg Rating</span>
+        <div id="statAvgRating" class="text-2xl sm:text-3xl font-extrabold text-amber-500 mt-1">—</div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <section aria-label="Search and Filters" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 mb-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Search Input -->
+        <div class="relative">
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search titles or notes..."
+            class="w-full pl-10 pr-3 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+          />
+        </div>
+
+        <!-- Category Filter -->
+        <div>
+          <select
+            id="categoryFilter"
+            aria-label="Filter by Category"
+            class="w-full px-3.5 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+          >
+            <option value="all">All Categories</option>
+          </select>
+        </div>
+
+        <!-- Vibe Filter -->
+        <div>
+          <select
+            id="vibeFilter"
+            aria-label="Filter by Vibe"
+            class="w-full px-3.5 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+          >
+            <option value="all">All Vibes</option>
+          </select>
+        </div>
+
+        <!-- Sort Dropdown -->
+        <div>
+          <select
+            id="sortSelect"
+            aria-label="Sort Games"
+            class="w-full px-3.5 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+          >
+            <option value="az">Sort: A – Z</option>
+            <option value="za">Sort: Z – A</option>
+            <option value="rating">Sort: Highest Rated</option>
+            <option value="played">Sort: Played First</option>
+            <option value="toplay">Sort: To Play First</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Active Filter Summary & Clear Button -->
+      <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 text-sm text-slate-500">
+        <span id="resultsCount">Showing 0 games</span>
+        <button
+          id="clearFiltersBtn"
+          type="button"
+          class="hidden text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer"
+        >
+          Clear Filters
+        </button>
+      </div>
+    </section>
+
+    <!-- Games Table (Zero Horizontal Scroll, Fixed 100% Width) -->
+    <main class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <table class="table-fixed w-full border-collapse">
+        <thead class="bg-slate-100/90 border-b border-slate-200 sticky top-0 z-10">
+          <tr>
+            <th scope="col" class="w-[10%] py-3.5 px-1 sm:px-2 text-center text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">
+              Played
+            </th>
+            <th scope="col" class="w-[38%] py-3.5 px-2 sm:px-3 text-left text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">
+              Game Title
+            </th>
+            <th scope="col" class="w-[14%] py-3.5 px-1 sm:px-2 text-center text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">
+              Rating
+            </th>
+            <th scope="col" class="w-[28%] py-3.5 px-2 sm:px-3 text-left text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">
+              Category &amp; Vibe
+            </th>
+            <th scope="col" class="w-[10%] py-3.5 px-1 sm:px-2 text-center text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600">
+              Edit
+            </th>
+          </tr>
+        </thead>
+        <tbody id="gamesTableBody" class="divide-y divide-slate-200">
+          <!-- Rows rendered by JS -->
+        </tbody>
+      </table>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden py-14 px-6 text-center">
+        <p class="text-lg font-semibold text-slate-700">No games match your current filters.</p>
+        <p class="text-sm text-slate-500 mt-1">Try clearing your search or filter selections.</p>
+      </div>
+    </main>
+
+    <!-- Footer: Backup & Restore Controls -->
+    <footer class="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+      <p>Changes save automatically on this device.</p>
+      <div class="flex flex-wrap items-center justify-center gap-2.5">
+        <button
+          id="exportBtn"
+          type="button"
+          class="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 font-medium border border-slate-300 rounded-xl shadow-xs transition cursor-pointer"
+        >
+          Export Backup (JSON)
+        </button>
+        <label class="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 font-medium border border-slate-300 rounded-xl shadow-xs transition cursor-pointer">
+          Import Backup
+          <input id="importInput" type="file" accept="application/json" class="hidden" />
+        </label>
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-4 py-2.5 bg-white hover:bg-rose-50 text-rose-600 font-medium border border-rose-200 rounded-xl shadow-xs transition cursor-pointer"
+        >
+          Reset to Default
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Tap-to-Rate Popover -->
+  <div id="ratingPopoverBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/20"></div>
+  <div
+    id="ratingPopover"
+    role="dialog"
+    aria-label="Rate Game"
+    class="hidden fixed z-50 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 w-72"
+  >
+    <div class="flex items-center justify-between mb-2">
+      <span id="ratingPopoverTitle" class="text-sm font-bold text-slate-800 truncate pr-2">Rate Game</span>
+      <button id="closeRatingPopoverBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1 text-lg leading-none cursor-pointer">&times;</button>
+    </div>
+    <div id="ratingPopoverStars" class="flex items-center justify-between gap-1 my-2">
+      <!-- 1-5 star buttons rendered by JS -->
+    </div>
+    <button
+      id="clearRatingBtn"
+      type="button"
+      class="w-full mt-2 py-2 text-sm font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+    >
+      Clear Rating
+    </button>
+  </div>
+
+  <!-- Add / Edit Game Modal (Top-Aligned & iPad Keyboard-Friendly) -->
+  <div
+    id="gameModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-start justify-center pt-4 px-3 sm:px-4 overflow-y-auto"
+  >
+    <div
+      id="gameModalCard"
+      class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+      style="max-height: calc(100vh - 2rem);"
+    >
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 shrink-0">
+        <h2 id="modalTitle" class="text-xl font-bold text-slate-900">Add Game</h2>
+        <button
+          id="closeModalBtn"
+          type="button"
+          aria-label="Close modal"
+          class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 text-2xl leading-none cursor-pointer"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- Modal Form Body -->
+      <form id="gameForm" class="p-5 space-y-4 overflow-y-auto touch-scroll flex-1">
+        <input type="hidden" id="editGameId" value="" />
+
+        <!-- Game Title with Live App Store Autocomplete -->
+        <div class="relative">
+          <label for="gameTitleInput" class="block text-sm font-semibold text-slate-700 mb-1">
+            Game Title <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="gameTitleInput"
+            type="text"
+            required
+            autocomplete="off"
+            placeholder="Start typing to search iPad App Store..."
+            class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+
+          <!-- App Store Autocomplete Dropdown -->
+          <div
+            id="appStoreDropdown"
+            class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-300 rounded-xl shadow-xl z-30 overflow-hidden"
+          >
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Played & Rating Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <!-- Played Checkbox -->
+          <label class="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer">
+            <input id="gamePlayedInput" type="checkbox" class="game-checkbox rounded" />
+            <span class="text-base font-semibold text-slate-800">Played</span>
+          </label>
+
+          <!-- 1-5 Star Rating Picker -->
+          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-700 pl-1">Rating:</span>
+            <div id="modalStarPicker" class="flex items-center gap-1">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Category & Vibe -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="gameCategoryInput" class="block text-sm font-semibold text-slate-700 mb-1">
+              Category
+            </label>
+            <input
+              id="gameCategoryInput"
+              type="text"
+              placeholder="e.g., Classic Point-and-Click"
+              class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label for="gameVibeInput" class="block text-sm font-semibold text-slate-700 mb-1">
+              Vibe
+            </label>
+            <input
+              id="gameVibeInput"
+              type="text"
+              placeholder="e.g., Cozy Mystery, Noir Comedy"
+              class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label for="gameNotesInput" class="block text-sm font-semibold text-slate-700 mb-1">
+            Notes
+          </label>
+          <textarea
+            id="gameNotesInput"
+            rows="3"
+            placeholder="Short summary, why it's on your list, or your thoughts..."
+            class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Modal Footer Actions -->
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-200">
+          <button
+            id="deleteGameBtn"
+            type="button"
+            class="hidden px-4 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl transition cursor-pointer"
+          >
+            Delete Game
+          </button>
+          <div class="flex items-center gap-2.5 ml-auto">
+            <button
+              id="cancelModalBtn"
+              type="button"
+              class="px-4 py-2.5 text-base font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2.5 text-base font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer"
+            >
+              Save Game
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Dialog (Replaces native confirm()) -->
+  <div
+    id="confirmModal"
+    role="dialog"
+    aria-modal="true"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-5">
+      <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirmMessage" class="text-base text-slate-600 mt-2">Are you sure?</p>
+      <div class="flex items-center justify-end gap-2.5 mt-5">
+        <button
+          id="confirmCancelBtn"
+          type="button"
+          class="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          id="confirmOkBtn"
+          type="button"
+          class="px-4 py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl cursor-pointer"
+        >
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-lg"
+  ></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'valeries_ipad_game_tracker_v2';
+
+      // Pre-loaded 62 Games (6 Played, 56 To Play)
+      const DEFAULT_GAMES = [
+        {
+          id: 'g-1',
+          title: 'Voodoo Detective',
+          played: true,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Supernatural Noir',
+          notes: 'One of your favorites! Hand-drawn 1930s island mystery full of voodoo magic, sharp dialogue, and classic LucasArts-style puzzles.'
+        },
+        {
+          id: 'g-2',
+          title: 'Tangle Tower',
+          played: true,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Quirky Whodunit',
+          notes: 'One of your favorites! Uncover a bizarre murder inside a twisted mansion with expressive voice acting and clever clue-combining puzzles.'
+        },
+        {
+          id: 'g-3',
+          title: 'Nelly Cootalot',
+          played: true,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'British Wit & Comedy',
+          notes: 'One of your favorites! Charming pirate adventure packed with playful British humor, colorful characters, and classic inventory puzzles.'
+        },
+        {
+          id: 'g-4',
+          title: 'Monkey Island Series',
+          played: true,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Swashbuckling Comedy',
+          notes: 'One of your favorites! The legendary LucasArts pirate saga starring Guybrush Threepwood, full of insult sword-fighting and timeless wit.'
+        },
+        {
+          id: 'g-5',
+          title: 'Day of the Tentacle',
+          played: true,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Zany Time-Travel Comedy',
+          notes: 'One of your favorites! Hilarious cartoon time-travel adventure where three friends swap items across centuries to stop a mutant tentacle.'
+        },
+        {
+          id: 'g-6',
+          title: 'Grim Fandango',
+          played: true,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Film Noir Afterlife',
+          notes: 'One of your favorites! Tim Schafer\'s iconic noir masterpiece set in the Land of the Dead, blending jazz, folklore, and unforgettable writing.'
+        },
+        {
+          id: 'g-7',
+          title: 'Thimbleweed Park',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Weird 80s Neo-Noir',
+          notes: 'From Ron Gilbert & Gary Winnick (Monkey Island). Swap between five eccentric characters to solve a bizarre 1987 murder with an in-game hint line.'
+        },
+        {
+          id: 'g-8',
+          title: 'Full Throttle Remastered',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Biker Noir Comedy',
+          notes: 'Tim Schafer\'s beloved LucasArts classic about biker gang leader Ben framed for murder in a stylized wasteland with punchy puzzles.'
+        },
+        {
+          id: 'g-9',
+          title: 'Broken Age',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Whimsical Sci-Fi Fantasy',
+          notes: 'Hand-painted Double Fine adventure following two teenagers in wildly different worlds whose stories collide. Features Elijah Wood and Jack Black.'
+        },
+        {
+          id: 'g-10',
+          title: 'Return to Monkey Island',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Swashbuckling Comedy',
+          notes: 'Ron Gilbert\'s modern sequel to Monkey Island with smooth iPad touch controls, sharp humor, and a welcoming hint book.'
+        },
+        {
+          id: 'g-11',
+          title: 'Detective Grimoire: Secret of the Swamp',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Quirky Whodunit',
+          notes: 'Made by the creators of Tangle Tower! Detective Grimoire\'s earlier case featuring the same expressive art, oddball suspects, and deduction puzzles.'
+        },
+        {
+          id: 'g-12',
+          title: 'The Darkside Detective',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Campy Supernatural Noir',
+          notes: 'Bite-sized occult mysteries starring Detective Francis McQueen, packed with puns, pop-culture jokes, and supernatural charm.'
+        },
+        {
+          id: 'g-13',
+          title: 'The Darkside Detective: A Fumble in the Dark',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Campy Supernatural Noir',
+          notes: 'The hilarious sequel with six more paranormal cases, even more wordplay, and classic point-and-click puzzle design.'
+        },
+        {
+          id: 'g-14',
+          title: 'Jenny LeClue – Detectivu',
+          played: false,
+          rating: 0,
+          category: 'Narrative Mystery',
+          vibe: 'Cozy Meta-Mystery',
+          notes: 'A charming, fully voiced whodunit where a sharp young detective investigates a murder to clear her mother\'s name while bantering with her own author.'
+        },
+        {
+          id: 'g-15',
+          title: 'The Case of the Golden Idol',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Darkly Funny Conspiracy',
+          notes: 'Award-winning deduction game where you inspect frozen crime scenes and piece together clues to unravel a sprawling 18th-century mystery.'
+        },
+        {
+          id: 'g-16',
+          title: 'Lucy Dreaming',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'British Wit & Comedy',
+          notes: 'Loving homage to 90s adventures with dry British humor, logical puzzles, and a voice cast including Dominic Armato (Guybrush Threepwood).'
+        },
+        {
+          id: 'g-17',
+          title: 'Broken Sword: Reforged',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Globe-Trotting Noir',
+          notes: 'Freshly remastered HD edition of Shadow of the Templars. Follow an American tourist in Paris caught in a witty Knights Templar conspiracy.'
+        },
+        {
+          id: 'g-18',
+          title: 'Heir of the Dog',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Victorian Comedy',
+          notes: 'From the creator of Lucy Dreaming. A witty Victorian-era comedy adventure about a man who accidentally turns himself into a dog.'
+        },
+        {
+          id: 'g-19',
+          title: 'Duck Detective: The Secret Salami',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Cozy & Goofy Noir',
+          notes: 'Short, fully voiced cozy mystery where a down-on-his-luck duck detective solves a sinister sausage conspiracy using fill-in-the-blank deductions.'
+        },
+        {
+          id: 'g-20',
+          title: 'Duck Detective: The Ghost of Glamping',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Cozy & Goofy Noir',
+          notes: 'Eugene McQuacklin returns for a spooky-silly mystery at a luxury campsite with the same witty writing and satisfying clue-solving.'
+        },
+        {
+          id: 'g-21',
+          title: 'The Rise of the Golden Idol',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: '1970s Occult Conspiracy',
+          notes: 'The brilliant sequel to The Case of the Golden Idol, bringing 20 intricate new crime-scene deduction puzzles to a groovy 1970s setting.'
+        },
+        {
+          id: 'g-22',
+          title: 'The Roottrees are Dead',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Retro 90s Sleuthing',
+          notes: 'Investigate a massive billionaire family tree using a 1998 dial-up computer, piecing together photos, articles, and secrets.'
+        },
+        {
+          id: 'g-23',
+          title: 'Kathy Rain: Director\'s Cut',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: '90s Supernatural Thriller',
+          notes: 'A strong-willed journalism student rides her motorcycle back to her hometown in 1995 to investigate her grandfather\'s mysterious death.'
+        },
+        {
+          id: 'g-24',
+          title: 'BROK the InvestiGator',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Saturday Morning Noir',
+          notes: 'A stylized animal-detective adventure blending classic point-and-click investigation with optional light action in a cyberpunk world.'
+        },
+        {
+          id: 'g-25',
+          title: 'Dexter Stardust: Adventures in Outer Space',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Retro Sci-Fi Comedy',
+          notes: 'Taco-loving space adventurer Dexter Stardust tries to save Earth in a colorful, Saturday-morning-cartoon-style point-and-click.'
+        },
+        {
+          id: 'g-26',
+          title: 'Scott Whiskers: The Search for Mr. Fumbleclaw',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Lighthearted Comedy',
+          notes: 'Modern, family-friendly homage to classic 90s adventures about finding a missing show cat, full of quirky characters and gentle humor.'
+        },
+        {
+          id: 'g-27',
+          title: 'Lost in Play',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Whimsical Cartoon',
+          notes: 'Gorgeous wordless adventure following a brother and sister through an imaginative fantasy world full of clever visual puzzles.'
+        },
+        {
+          id: 'g-28',
+          title: 'Machinarium',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Hand-Drawn Steampunk',
+          notes: 'Acclaimed wordless point-and-click from Amanita Design about a little robot rescuing his girlfriend in a richly illustrated mechanical city.'
+        },
+        {
+          id: 'g-29',
+          title: 'Samorost 3',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Surreal Fairy Tale',
+          notes: 'Explore nine enchanting alien worlds as a curious space gnome using a magic flute to solve musical and environmental puzzles.'
+        },
+        {
+          id: 'g-30',
+          title: 'Botanicula',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Playful Nature Whimsy',
+          notes: 'Delightfully goofy adventure where five tiny tree creatures journey to save the last seed of their home tree from dark parasites.'
+        },
+        {
+          id: 'g-31',
+          title: 'CHUCHEL',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Slapstick Comedy',
+          notes: 'Pure cartoon slapstick starring a hairy orange hero on an absurd quest to retrieve his precious cherry.'
+        },
+        {
+          id: 'g-32',
+          title: 'Broken Sword 2: The Smoking Mirror',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Globe-Trotting Noir',
+          notes: 'George and Nico return to unravel a Mayan artifact conspiracy across Paris, the Caribbean, and Central America.'
+        },
+        {
+          id: 'g-33',
+          title: 'Broken Sword 5: The Serpent\'s Curse',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Globe-Trotting Noir',
+          notes: 'A stolen painting in a Paris gallery kicks off a classic, witty modern mystery starring George Stobbart and Nico Collard.'
+        },
+        {
+          id: 'g-34',
+          title: 'Beneath a Steel Sky (Remastered)',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Cyberpunk Satire',
+          notes: 'Classic 90s sci-fi point-and-click with sharp British humor, following Robert Foster and his sarcastic robot sidekick Joey.'
+        },
+        {
+          id: 'g-35',
+          title: 'Beyond a Steel Sky',
+          played: false,
+          rating: 0,
+          category: 'Narrative Mystery',
+          vibe: 'Cyberpunk Satire',
+          notes: 'The 3D sequel to Beneath a Steel Sky, featuring hacking puzzles, witty dialogue, and a dystopian city mystery.'
+        },
+        {
+          id: 'g-36',
+          title: 'Ghost Trick: Phantom Detective',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Supernatural Mystery',
+          notes: 'From the creator of Ace Attorney. Play as a ghost who possesses everyday objects to rewind time and solve his own murder.'
+        },
+        {
+          id: 'g-37',
+          title: 'Phoenix Wright: Ace Attorney Trilogy',
+          played: false,
+          rating: 0,
+          category: 'Courtroom Mystery',
+          vibe: 'Dramatic Comedy',
+          notes: 'Investigate crime scenes, spot hilarious contradictions in witness testimony, and shout "Objection!" across three classic courtroom games.'
+        },
+        {
+          id: 'g-38',
+          title: 'Professor Layton and the Curious Village',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Cozy European Mystery',
+          notes: 'Gentleman archaeologist Professor Layton and Luke explore a quirky village packed with over 100 clever brainteasers and a charming mystery.'
+        },
+        {
+          id: 'g-39',
+          title: 'Professor Layton and the Diabolical Box',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Cozy European Mystery',
+          notes: 'Board a luxury train to investigate a mysterious box rumored to curse anyone who opens it, packed with hand-drawn charm and puzzles.'
+        },
+        {
+          id: 'g-40',
+          title: 'Professor Layton and the Unwound Future',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Emotional Sci-Fi Mystery',
+          notes: 'Widely considered the finest Layton entry—a heartfelt time-travel mystery set in a futuristic London.'
+        },
+        {
+          id: 'g-41',
+          title: 'Layton Brothers: Mystery Room',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Quirky Crime-Scene Sleuthing',
+          notes: 'Examine 3D crime scenes and expose culprits alongside Professor Layton\'s eccentric son, Inspector Alfendi Layton.'
+        },
+        {
+          id: 'g-42',
+          title: 'Tyrion Cuthbert: Attorney of the Arcane',
+          played: false,
+          rating: 0,
+          category: 'Courtroom Mystery',
+          vibe: 'Fantasy Legal Drama',
+          notes: 'Ace Attorney meets high fantasy—defend clients accused of magical crimes by exposing logical flaws in spells and alibis.'
+        },
+        {
+          id: 'g-43',
+          title: 'Strange Horticulture',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Cozy Occult Mystery',
+          notes: 'Run an occult plant shop, identify strange botanical specimens from clues, and unravel a dark mystery—all while petting your shop cat.'
+        },
+        {
+          id: 'g-44',
+          title: 'Bertram Fiddle: Episode 1 – A Dreadly Business',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Victorian Comedy',
+          notes: 'Hilarious Victorian-London point-and-click with Monty Python-esque humor as pompous explorer Bertram Fiddle hunts a mysterious villain.'
+        },
+        {
+          id: 'g-45',
+          title: 'Bertram Fiddle: Episode 2 – A Bleaker Predicklement',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Victorian Comedy',
+          notes: 'The concluding chapter of Bertram Fiddle\'s delightfully absurd Victorian mystery, packed with puns and eccentric characters.'
+        },
+        {
+          id: 'g-46',
+          title: 'The Abandoned Planet',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Retro Sci-Fi Mystery',
+          notes: 'First-person pixel-art adventure inspired by Myst and classic LucasArts games, where an astronaut must escape a mysterious alien world.'
+        },
+        {
+          id: 'g-47',
+          title: 'Sunset Hills',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Cozy Storybook Mystery',
+          notes: 'Warm, hand-painted storybook adventure following a dog novelist traveling by train to reunite with old friends and solve gentle puzzles.'
+        },
+        {
+          id: 'g-48',
+          title: 'Boxville',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Hand-Drawn Whimsy',
+          notes: 'Machinarium-inspired wordless puzzle adventure about a little blue can searching for his best friend in a city made of cardboard boxes.'
+        },
+        {
+          id: 'g-49',
+          title: 'Mindcop',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Twin Peaks Noir',
+          notes: 'Non-linear whodunit where you have five days to solve a murder in a quirky camp, diving into suspects\' minds to uncover secrets.'
+        },
+        {
+          id: 'g-50',
+          title: 'Crushed In Time',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Meta-Comedy Adventure',
+          notes: 'Playful time-bending comedy adventure from the creators of There Is No Game, full of clever fourth-wall-breaking puzzles.'
+        },
+        {
+          id: 'g-51',
+          title: 'Slender Threads',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Spooky Thriller',
+          notes: 'Atmospheric point-and-click thriller about a traveling salesman in a strange coastal town where eerie nightmares start coming true.'
+        },
+        {
+          id: 'g-52',
+          title: 'Monolith',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Classic Sci-Fi Mystery',
+          notes: 'Traditional 90s-style sci-fi point-and-click about an explorer stranded on an abandoned mining planet with a quirky robot companion.'
+        },
+        {
+          id: 'g-53',
+          title: 'The Operator',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'X-Files Tech Thriller',
+          notes: 'Work at a retro-futuristic intelligence desk analyzing evidence, video feeds, and databases to help field agents crack bizarre cases.'
+        },
+        {
+          id: 'g-54',
+          title: 'Her Story',
+          played: false,
+          rating: 0,
+          category: 'Detective & Deduction',
+          vibe: 'Live-Action Police Mystery',
+          notes: 'Search a 1994 police video database by typing keywords to piece together the truth behind a missing man through live-action interviews.'
+        },
+        {
+          id: 'g-55',
+          title: 'Blackwell 1: Legacy',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Supernatural Noir',
+          notes: 'Wadjet Eye\'s beloved urban-fantasy series starter about a reluctant spirit medium and her 1930s ghost guide solving mysteries in NYC.'
+        },
+        {
+          id: 'g-56',
+          title: 'Technobabylon',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Cyberpunk Mystery',
+          notes: 'Richly written Wadjet Eye cyberpunk thriller following three interconnected characters unraveling a conspiracy in a future metropolis.'
+        },
+        {
+          id: 'g-57',
+          title: 'Primordia',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Post-Apocalyptic Sci-Fi',
+          notes: 'Thoughtful, witty Wadjet Eye adventure about a solitary robot and his sarcastic floating companion searching for a stolen power core.'
+        },
+        {
+          id: 'g-58',
+          title: 'Shardlight',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Dystopian Mystery',
+          notes: 'Atmospheric post-apocalyptic point-and-click where a young mechanic uncovers a government conspiracy while searching for a plague cure.'
+        },
+        {
+          id: 'g-59',
+          title: 'Cube Escape Collection',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Surreal Escape-Room Mystery',
+          notes: 'Nine classic Rusty Lake escape-room mysteries bundled together, packed with clever puzzles and eerie Twin Peaks-inspired lore.'
+        },
+        {
+          id: 'g-60',
+          title: 'Servant of the Lake',
+          played: false,
+          rating: 0,
+          category: 'Puzzle Adventure',
+          vibe: 'Surreal Gothic Mystery',
+          notes: 'Atmospheric Rusty Lake point-and-click mystery set inside the eerie Vanderboom estate, filled with tactile puzzles and dark secrets.'
+        },
+        {
+          id: 'g-61',
+          title: 'Flight of the Amazon Queen',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: '1940s Pulp Comedy',
+          notes: 'Classic 90s LucasArts-style comedy adventure about a hapless pilot crash-landing in the Amazon jungle amid mad scientists and Amazons.'
+        },
+        {
+          id: 'g-62',
+          title: 'Loco Motive',
+          played: false,
+          rating: 0,
+          category: 'Classic Point-and-Click',
+          vibe: 'Slapstick Train Whodunit',
+          notes: 'Acclaimed LucasArts-inspired murder mystery aboard a 1930s express train (coming to iOS in 2027—great one to keep on your radar!).'
+        }
+      ];
+
+      // App State
+      let games = [];
+      let statusFilter = 'all'; // 'all' | 'played' | 'toplay'
+      let expandedIds = new Set();
+      let activeRatingGameId = null;
+      let modalRatingValue = 0;
+      let confirmCallback = null;
+      let appStoreResults = [];
+      let searchDebounceTimer = null;
+      let activeJsonpScript = null;
+
+      // DOM Elements
+      const els = {
+        statTotal: document.getElementById('statTotal'),
+        statPlayed: document.getElementById('statPlayed'),
+        statToPlay: document.getElementById('statToPlay'),
+        statCompletion: document.getElementById('statCompletion'),
+        statAvgRating: document.getElementById('statAvgRating'),
+        metricCards: document.querySelectorAll('.metric-filter-card'),
+        searchInput: document.getElementById('searchInput'),
+        categoryFilter: document.getElementById('categoryFilter'),
+        vibeFilter: document.getElementById('vibeFilter'),
+        sortSelect: document.getElementById('sortSelect'),
+        resultsCount: document.getElementById('resultsCount'),
+        clearFiltersBtn: document.getElementById('clearFiltersBtn'),
+        gamesTableBody: document.getElementById('gamesTableBody'),
+        emptyState: document.getElementById('emptyState'),
+        openAddModalBtn: document.getElementById('openAddModalBtn'),
+        exportBtn: document.getElementById('exportBtn'),
+        importInput: document.getElementById('importInput'),
+        resetBtn: document.getElementById('resetBtn'),
+        // Rating Popover
+        ratingPopover: document.getElementById('ratingPopover'),
+        ratingPopoverBackdrop: document.getElementById('ratingPopoverBackdrop'),
+        ratingPopoverTitle: document.getElementById('ratingPopoverTitle'),
+        ratingPopoverStars: document.getElementById('ratingPopoverStars'),
+        closeRatingPopoverBtn: document.getElementById('closeRatingPopoverBtn'),
+        clearRatingBtn: document.getElementById('clearRatingBtn'),
+        // Add/Edit Modal
+        gameModal: document.getElementById('gameModal'),
+        gameModalCard: document.getElementById('gameModalCard'),
+        modalTitle: document.getElementById('modalTitle'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+        cancelModalBtn: document.getElementById('cancelModalBtn'),
+        deleteGameBtn: document.getElementById('deleteGameBtn'),
+        gameForm: document.getElementById('gameForm'),
+        editGameId: document.getElementById('editGameId'),
+        gameTitleInput: document.getElementById('gameTitleInput'),
+        appStoreDropdown: document.getElementById('appStoreDropdown'),
+        gamePlayedInput: document.getElementById('gamePlayedInput'),
+        modalStarPicker: document.getElementById('modalStarPicker'),
+        gameCategoryInput: document.getElementById('gameCategoryInput'),
+        gameVibeInput: document.getElementById('gameVibeInput'),
+        gameNotesInput: document.getElementById('gameNotesInput'),
+        // Confirm Modal
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmMessage: document.getElementById('confirmMessage'),
+        confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+        confirmOkBtn: document.getElementById('confirmOkBtn'),
+        // Toast
+        toast: document.getElementById('toast')
+      };
+
+      // Utilities
+      function escapeHtml(str) {
+        if (str == null) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(message) {
+        els.toast.textContent = message;
+        els.toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          els.toast.classList.add('hidden');
+        }, 2800);
+      }
+
+      function showConfirm(title, message, onConfirm) {
+        els.confirmTitle.textContent = title;
+        els.confirmMessage.textContent = message;
+        confirmCallback = onConfirm;
+        els.confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        els.confirmModal.classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      // Persistence
+      function loadGames() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              games = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Error reading localStorage:', err);
+        }
+        games = DEFAULT_GAMES.map(function (g) {
+          return Object.assign({}, g);
+        });
+      }
+
+      function saveGames() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+        } catch (err) {
+          console.error('Error saving to localStorage:', err);
+        }
+      }
+
+      // Stats & Filter Dropdowns
+      function updateStats() {
+        const total = games.length;
+        const played = games.filter(function (g) { return g.played; }).length;
+        const toPlay = total - played;
+        const completion = total > 0 ? Math.round((played / total) * 100) : 0;
+
+        const rated = games.filter(function (g) { return g.rating > 0; });
+        const avg = rated.length > 0
+          ? (rated.reduce(function (sum, g) { return sum + g.rating; }, 0) / rated.length).toFixed(1)
+          : '—';
+
+        els.statTotal.textContent = String(total);
+        els.statPlayed.textContent = String(played);
+        els.statToPlay.textContent = String(toPlay);
+        els.statCompletion.textContent = completion + '%';
+        els.statAvgRating.textContent = avg === '—' ? '—' : '★ ' + avg;
+
+        // Highlight active metric filter card
+        els.metricCards.forEach(function (card) {
+          const filter = card.getAttribute('data-filter');
+          card.classList.remove('border-indigo-600', 'border-emerald-600', 'border-amber-500', 'border-slate-200', 'ring-2', 'ring-indigo-100', 'ring-emerald-100', 'ring-amber-100');
+          if (filter === statusFilter) {
+            if (filter === 'all') {
+              card.classList.add('border-indigo-600', 'ring-2', 'ring-indigo-100');
+            } else if (filter === 'played') {
+              card.classList.add('border-emerald-600', 'ring-2', 'ring-emerald-100');
+            } else if (filter === 'toplay') {
+              card.classList.add('border-amber-500', 'ring-2', 'ring-amber-100');
+            }
+          } else {
+            card.classList.add('border-slate-200');
+          }
+        });
+      }
+
+      function populateFilterDropdowns() {
+        const currentCat = els.categoryFilter.value;
+        const currentVibe = els.vibeFilter.value;
+
+        const categories = Array.from(new Set(
+          games.map(function (g) { return (g.category || '').trim(); }).filter(Boolean)
+        )).sort(function (a, b) { return a.localeCompare(b); });
+
+        const vibes = Array.from(new Set(
+          games.map(function (g) { return (g.vibe || '').trim(); }).filter(Boolean)
+        )).sort(function (a, b) { return a.localeCompare(b); });
+
+        els.categoryFilter.innerHTML = '<option value="all">All Categories</option>' +
+          categories.map(function (c) {
+            return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+          }).join('');
+
+        els.vibeFilter.innerHTML = '<option value="all">All Vibes</option>' +
+          vibes.map(function (v) {
+            return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>';
+          }).join('');
+
+        if (categories.includes(currentCat)) els.categoryFilter.value = currentCat;
+        if (vibes.includes(currentVibe)) els.vibeFilter.value = currentVibe;
+      }
+
+      function getFilteredAndSortedGames() {
+        const q = (els.searchInput.value || '').trim().toLowerCase();
+        const cat = els.categoryFilter.value;
+        const vibe = els.vibeFilter.value;
+        const sortBy = els.sortSelect.value;
+
+        const filtered = games.filter(function (g) {
+          if (statusFilter === 'played' && !g.played) return false;
+          if (statusFilter === 'toplay' && g.played) return false;
+          if (cat !== 'all' && (g.category || '').trim() !== cat) return false;
+          if (vibe !== 'all' && (g.vibe || '').trim() !== vibe) return false;
+          if (q) {
+            const hay = ((g.title || '') + ' ' + (g.category || '') + ' ' + (g.vibe || '') + ' ' + (g.notes || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort(function (a, b) {
+          if (sortBy === 'za') {
+            return (b.title || '').localeCompare(a.title || '');
+          }
+          if (sortBy === 'rating') {
+            if ((b.rating || 0) !== (a.rating || 0)) return (b.rating || 0) - (a.rating || 0);
+            return (a.title || '').localeCompare(b.title || '');
+          }
+          if (sortBy === 'played') {
+            if (a.played !== b.played) return a.played ? -1 : 1;
+            return (a.title || '').localeCompare(b.title || '');
+          }
+          if (sortBy === 'toplay') {
+            if (a.played !== b.played) return a.played ? 1 : -1;
+            return (a.title || '').localeCompare(b.title || '');
+          }
+          // Default: A-Z
+          return (a.title || '').localeCompare(b.title || '');
+        });
+
+        return filtered;
+      }
+
+      function renderTable() {
+        const list = getFilteredAndSortedGames();
+        const hasFilters = statusFilter !== 'all' ||
+          els.searchInput.value.trim() !== '' ||
+          els.categoryFilter.value !== 'all' ||
+          els.vibeFilter.value !== 'all';
+
+        els.clearFiltersBtn.classList.toggle('hidden', !hasFilters);
+        els.resultsCount.textContent = 'Showing ' + list.length + ' of ' + games.length + ' games';
+
+        if (list.length === 0) {
+          els.gamesTableBody.innerHTML = '';
+          els.emptyState.classList.remove('hidden');
+          return;
+        }
+
+        els.emptyState.classList.add('hidden');
+
+        const rowsHtml = list.map(function (game) {
+          const isExpanded = expandedIds.has(game.id);
+          const hasNotes = Boolean(game.notes && game.notes.trim());
+          const ratingBadgeClass = game.rating > 0
+            ? 'bg-amber-50 text-amber-700 border-amber-300'
+            : 'bg-slate-50 text-slate-400 border-slate-200';
+          const ratingLabel = game.rating > 0 ? '★ ' + game.rating : '☆ —';
+
+          const chevronRotate = isExpanded ? 'rotate-180 text-indigo-600' : 'text-slate-400';
+
+          let html =
+            '<tr class="game-row hover:bg-indigo-50/40 transition cursor-pointer" data-id="' + escapeHtml(game.id) + '">' +
+              // 1. Played Checkbox
+              '<td class="py-4 px-1 sm:px-2 text-center align-middle" data-stop-expand="true">' +
+                '<input type="checkbox" class="game-checkbox rounded toggle-played-cb" data-id="' + escapeHtml(game.id) + '" ' +
+                (game.played ? 'checked' : '') + ' aria-label="Mark ' + escapeHtml(game.title) + ' as played" />' +
+              '</td>' +
+              // 2. Game Title + Expand Indicator
+              '<td class="py-4 px-2 sm:px-3 align-middle">' +
+                '<div class="flex items-start gap-1.5">' +
+                  '<span class="text-[17px] sm:text-[18px] font-bold leading-snug break-words ' + (game.played ? 'text-slate-900' : 'text-slate-800') + '">' +
+                    escapeHtml(game.title) +
+                  '</span>' +
+                '</div>' +
+                (hasNotes
+                  ? '<div class="inline-flex items-center gap-1 mt-1 text-xs font-medium text-indigo-600/80">' +
+                      '<span>' + (isExpanded ? 'Hide notes' : 'Notes') + '</span>' +
+                      '<svg class="w-3.5 h-3.5 transition-transform ' + chevronRotate + '" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">' +
+                        '<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />' +
+                      '</svg>' +
+                    '</div>'
+                  : '') +
+              '</td>' +
+              // 3. Compact Single-Star Rating Badge
+              '<td class="py-4 px-1 sm:px-2 text-center align-middle" data-stop-expand="true">' +
+                '<button type="button" class="open-rating-btn inline-flex items-center justify-center min-w-[3.4rem] px-2.5 py-2 text-sm sm:text-base font-bold rounded-xl border shadow-2xs transition hover:scale-105 active:scale-95 cursor-pointer ' + ratingBadgeClass + '" data-id="' + escapeHtml(game.id) + '" aria-label="Rate ' + escapeHtml(game.title) + '">' +
+                  ratingLabel +
+                '</button>' +
+              '</td>' +
+              // 4. Stacked Category & Vibe
+              '<td class="py-4 px-2 sm:px-3 align-middle">' +
+                '<div class="text-[14px] font-semibold text-slate-800 leading-snug break-words">' +
+                  escapeHtml(game.category || 'Uncategorized') +
+                '</div>' +
+                '<div class="text-[14px] text-slate-500 leading-snug break-words mt-0.5">' +
+                  escapeHtml(game.vibe || '—') +
+                '</div>' +
+              '</td>' +
+              // 5. Edit Button
+              '<td class="py-4 px-1 sm:px-2 text-center align-middle" data-stop-expand="true">' +
+                '<button type="button" class="open-edit-btn inline-flex items-center justify-center px-2.5 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition cursor-pointer" data-id="' + escapeHtml(game.id) + '">' +
+                  'Edit' +
+                '</button>' +
+              '</td>' +
+            '</tr>';
+
+          if (isExpanded) {
+            html +=
+              '<tr class="bg-indigo-50/40">' +
+                '<td colspan="5" class="px-4 sm:px-6 py-4 border-t border-indigo-100">' +
+                  '<div class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-1">Notes</div>' +
+                  '<p class="text-[15px] sm:text-[16px] leading-relaxed text-slate-700">' +
+                    (hasNotes ? escapeHtml(game.notes) : '<span class="italic text-slate-400">No notes added yet. Tap Edit to add notes.</span>') +
+                  '</p>' +
+                '</td>' +
+              '</tr>';
+          }
+
+          return html;
+        }).join('');
+
+        els.gamesTableBody.innerHTML = rowsHtml;
+      }
+
+      function refreshAll() {
+        updateStats();
+        populateFilterDropdowns();
+        renderTable();
+      }
+
+      // Rating Popover Logic
+      function openRatingPopover(gameId, anchorEl) {
+        const game = games.find(function (g) { return g.id === gameId; });
+        if (!game) return;
+
+        activeRatingGameId = gameId;
+        els.ratingPopoverTitle.textContent = game.title;
+
+        els.ratingPopoverStars.innerHTML = [1, 2, 3, 4, 5].map(function (star) {
+          const active = star <= (game.rating || 0);
+          return '<button type="button" data-star="' + star + '" class="popover-star-btn w-11 h-11 flex items-center justify-center rounded-xl text-2xl transition cursor-pointer ' +
+            (active ? 'bg-amber-100 text-amber-500' : 'bg-slate-100 text-slate-300 hover:bg-amber-50 hover:text-amber-400') +
+            '" aria-label="' + star + ' stars">★</button>';
+        }).join('');
+
+        els.ratingPopoverBackdrop.classList.remove('hidden');
+        els.ratingPopover.classList.remove('hidden');
+
+        // Position near tapped button while staying inside viewport
+        const rect = anchorEl.getBoundingClientRect();
+        const popW = 288;
+        const popH = 165;
+        let left = rect.left + rect.width / 2 - popW / 2;
+        left = Math.max(12, Math.min(left, window.innerWidth - popW - 12));
+
+        let top = rect.bottom + 8;
+        if (top + popH > window.innerHeight - 12) {
+          top = Math.max(12, rect.top - popH - 8);
+        }
+
+        els.ratingPopover.style.left = left + 'px';
+        els.ratingPopover.style.top = top + 'px';
+      }
+
+      function closeRatingPopover() {
+        els.ratingPopover.classList.add('hidden');
+        els.ratingPopoverBackdrop.classList.add('hidden');
+        activeRatingGameId = null;
+      }
+
+      function setGameRating(gameId, rating) {
+        const game = games.find(function (g) { return g.id === gameId; });
+        if (!game) return;
+        game.rating = rating;
+        saveGames();
+        refreshAll();
+        closeRatingPopover();
+      }
+
+      // Modal Star Picker
+      function renderModalStarPicker() {
+        els.modalStarPicker.innerHTML = [1, 2, 3, 4, 5].map(function (star) {
+          const active = star <= modalRatingValue;
+          return '<button type="button" data-modal-star="' + star + '" class="modal-star-btn w-8 h-8 flex items-center justify-center rounded-lg text-xl transition cursor-pointer ' +
+            (active ? 'text-amber-500 bg-amber-100' : 'text-slate-300 hover:text-amber-400') +
+            '" aria-label="' + star + ' stars">★</button>';
+        }).join('');
+      }
+
+      // Add / Edit Modal Logic
+      function updateModalViewportLayout() {
+        if (els.gameModal.classList.contains('hidden')) return;
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const maxCardH = Math.max(240, vh - 28);
+        els.gameModalCard.style.maxHeight = maxCardH + 'px';
+
+        // Adjust App Store dropdown list height if open
+        const listEl = document.getElementById('appStoreList');
+        if (listEl && !els.appStoreDropdown.classList.contains('hidden')) {
+          const dropRect = els.appStoreDropdown.getBoundingClientRect();
+          const availableBelow = vh - dropRect.top - 56;
+          listEl.style.maxHeight = Math.max(130, Math.min(260, availableBelow)) + 'px';
+        }
+      }
+
+      function openGameModal(gameId) {
+        closeAppStoreDropdown();
+        if (gameId) {
+          const game = games.find(function (g) { return g.id === gameId; });
+          if (!game) return;
+          els.modalTitle.textContent = 'Edit Game';
+          els.editGameId.value = game.id;
+          els.gameTitleInput.value = game.title || '';
+          els.gamePlayedInput.checked = Boolean(game.played);
+          modalRatingValue = game.rating || 0;
+          els.gameCategoryInput.value = game.category || '';
+          els.gameVibeInput.value = game.vibe || '';
+          els.gameNotesInput.value = game.notes || '';
+          els.deleteGameBtn.classList.remove('hidden');
+        } else {
+          els.modalTitle.textContent = 'Add Game';
+          els.editGameId.value = '';
+          els.gameTitleInput.value = '';
+          els.gamePlayedInput.checked = false;
+          modalRatingValue = 0;
+          els.gameCategoryInput.value = '';
+          els.gameVibeInput.value = '';
+          els.gameNotesInput.value = '';
+          els.deleteGameBtn.classList.add('hidden');
+        }
+
+        renderModalStarPicker();
+        els.gameModal.classList.remove('hidden');
+        requestAnimationFrame(updateModalViewportLayout);
+      }
+
+      function closeGameModal() {
+        closeAppStoreDropdown();
+        els.gameModal.classList.add('hidden');
+      }
+
+      // Live Apple App Store Autocomplete (JSONP)
+      function closeAppStoreDropdown() {
+        els.appStoreDropdown.classList.add('hidden');
+        els.appStoreDropdown.innerHTML = '';
+        appStoreResults = [];
+      }
+
+      function inferCategory(item) {
+        const genres = (item.genres || []).join(' ').toLowerCase();
+        const desc = (item.description || '').toLowerCase();
+        if (desc.includes('point-and-click') || desc.includes('point and click')) return 'Classic Point-and-Click';
+        if (desc.includes('detective') || desc.includes('murder') || desc.includes('deduction')) return 'Detective & Deduction';
+        if (genres.includes('puzzle')) return 'Puzzle Adventure';
+        if (genres.includes('adventure')) return 'Narrative Adventure';
+        if (genres.includes('role playing') || genres.includes('rpg')) return 'RPG';
+        if (genres.includes('strategy')) return 'Strategy';
+        if (genres.includes('board') || genres.includes('card')) return 'Board & Card';
+        if (genres.includes('simulation')) return 'Simulation';
+        return item.primaryGenreName && item.primaryGenreName !== 'Games'
+          ? item.primaryGenreName
+          : 'iPad Game';
+      }
+
+      function inferVibe(item) {
+        const text = ((item.description || '') + ' ' + (item.genres || []).join(' ')).toLowerCase();
+        if (text.includes('noir') && (text.includes('ghost') || text.includes('supernatural') || text.includes('occult'))) return 'Supernatural Noir';
+        if (text.includes('noir')) return 'Film Noir Mystery';
+        if (text.includes('cozy') || text.includes('relaxing') || text.includes('wholesome')) return 'Cozy & Relaxing';
+        if (text.includes('comedy') || text.includes('hilarious') || text.includes('funny') || text.includes('humor')) return 'Witty Comedy';
+        if (text.includes('horror') || text.includes('spooky') || text.includes('eerie')) return 'Spooky Mystery';
+        if (text.includes('sci-fi') || text.includes('space') || text.includes('cyberpunk')) return 'Sci-Fi Adventure';
+        if (text.includes('fantasy') || text.includes('magic')) return 'Whimsical Fantasy';
+        if (text.includes('mystery') || text.includes('whodunit') || text.includes('crime')) return 'Quirky Whodunit';
+        return 'Story-Driven';
+      }
+
+      function extractShortBlurb(description) {
+        if (!description) return '';
+        const cleaned = description.replace(/\s+/g, ' ').trim();
+        const sentences = cleaned.match(/[^.!?]+[.!?]+/g);
+        if (!sentences) return cleaned.slice(0, 180);
+        let blurb = sentences[0].trim();
+        if (sentences[1] && (blurb.length + sentences[1].length) < 220) {
+          blurb += ' ' + sentences[1].trim();
+        }
+        return blurb;
+      }
+
+      function renderAppStoreDropdown(results, isLoading) {
+        const headerHtml =
+          '<div class="flex items-center justify-between px-3 py-2 bg-slate-100 border-b border-slate-200">' +
+            '<span class="text-xs font-bold uppercase tracking-wider text-slate-500">App Store Suggestions</span>' +
+            '<div class="flex items-center gap-2">' +
+              '<button type="button" id="hideKeyboardBtn" class="px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-100 hover:bg-indigo-200 rounded-lg cursor-pointer">Hide Keyboard</button>' +
+              '<button type="button" id="closeAppStoreBtn" aria-label="Close suggestions" class="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded-lg text-sm font-bold cursor-pointer">✕</button>' +
+            '</div>' +
+          '</div>';
+
+        let bodyHtml = '';
+        if (isLoading) {
+          bodyHtml = '<div class="p-4 text-sm text-slate-500 text-center">Searching iPad App Store...</div>';
+        } else if (!results || results.length === 0) {
+          bodyHtml = '<div class="p-4 text-sm text-slate-500 text-center">No iPad App Store matches found. You can still save your custom title.</div>';
+        } else {
+          bodyHtml = results.map(function (item, idx) {
+            const price = item.formattedPrice || (item.price === 0 ? 'Free' : '');
+            const genre = (item.genres || []).filter(function (g) { return g !== 'Games'; })[0] || item.primaryGenreName || 'Game';
+            return (
+              '<button type="button" data-result-idx="' + idx + '" class="app-store-item w-full text-left flex items-center gap-3 px-3.5 py-2.5 hover:bg-indigo-50 active:bg-indigo-100 transition cursor-pointer">' +
+                '<img src="' + escapeHtml(item.artworkUrl60 || '') + '" alt="" class="w-10 h-10 rounded-xl border border-slate-200 shrink-0 bg-slate-100" onerror="this.style.display=\'none\'" />' +
+                '<div class="min-w-0 flex-1">' +
+                  '<div class="text-sm font-bold text-slate-900 truncate">' + escapeHtml(item.trackName) + '</div>' +
+                  '<div class="text-xs text-slate-500 truncate">' + escapeHtml(item.artistName || '') + ' • ' + escapeHtml(genre) + (price ? ' • ' + escapeHtml(price) : '') + '</div>' +
+                '</div>' +
+              '</button>'
+            );
+          }).join('');
+        }
+
+        els.appStoreDropdown.innerHTML =
+          headerHtml +
+          '<div id="appStoreList" class="overflow-y-auto touch-scroll divide-y divide-slate-100" style="max-height: 220px;">' +
+            bodyHtml +
+          '</div>';
+
+        els.appStoreDropdown.classList.remove('hidden');
+        requestAnimationFrame(updateModalViewportLayout);
+      }
+
+      function applyAppStoreSelection(item) {
+        const isEditMode = Boolean(els.editGameId.value);
+        els.gameTitleInput.value = item.trackName || '';
+
+        if (!isEditMode || !els.gameCategoryInput.value.trim()) {
+          els.gameCategoryInput.value = inferCategory(item);
+        }
+        if (!isEditMode || !els.gameVibeInput.value.trim()) {
+          els.gameVibeInput.value = inferVibe(item);
+        }
+        if (!isEditMode || !els.gameNotesInput.value.trim()) {
+          els.gameNotesInput.value = extractShortBlurb(item.description);
+        }
+
+        closeAppStoreDropdown();
+      }
+
+      function searchAppStore(query) {
+        if (activeJsonpScript && activeJsonpScript.parentNode) {
+          activeJsonpScript.parentNode.removeChild(activeJsonpScript);
+        }
+
+        const cbName = 'itunesCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        window[cbName] = function (data) {
+          try {
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+            appStoreResults = (data && Array.isArray(data.results)) ? data.results : [];
+            renderAppStoreDropdown(appStoreResults, false);
+          } catch (err) {
+            console.error('Error handling App Store results:', err);
+          }
+        };
+
+        renderAppStoreDropdown([], true);
+
+        const script = document.createElement('script');
+        script.src = 'https://itunes.apple.com/search?term=' + encodeURIComponent(query) +
+          '&media=software&entity=iPadSoftware&limit=8&callback=' + cbName;
+        script.onerror = function () {
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          renderAppStoreDropdown([], false);
+        };
+
+        activeJsonpScript = script;
+        document.body.appendChild(script);
+      }
+
+      // Event Listeners
+      function bindEvents() {
+        // Metric Filter Cards
+        els.metricCards.forEach(function (card) {
+          card.addEventListener('click', function () {
+            const target = card.getAttribute('data-filter');
+            statusFilter = (statusFilter === target && target !== 'all') ? 'all' : target;
+            updateStats();
+            renderTable();
+          });
+        });
+
+        // Search, Filters, Sort
+        els.searchInput.addEventListener('input', renderTable);
+        els.categoryFilter.addEventListener('change', renderTable);
+        els.vibeFilter.addEventListener('change', renderTable);
+        els.sortSelect.addEventListener('change', renderTable);
+
+        els.clearFiltersBtn.addEventListener('click', function () {
+          statusFilter = 'all';
+          els.searchInput.value = '';
+          els.categoryFilter.value = 'all';
+          els.vibeFilter.value = 'all';
+          updateStats();
+          renderTable();
+        });
+
+        // Table Delegation (Checkbox, Rating Popover, Edit Button, Expand Row)
+        els.gamesTableBody.addEventListener('change', function (e) {
+          if (e.target.classList.contains('toggle-played-cb')) {
+            const id = e.target.getAttribute('data-id');
+            const game = games.find(function (g) { return g.id === id; });
+            if (game) {
+              game.played = e.target.checked;
+              saveGames();
+              updateStats();
+              renderTable();
+            }
+          }
+        });
+
+        els.gamesTableBody.addEventListener('click', function (e) {
+          const ratingBtn = e.target.closest('.open-rating-btn');
+          if (ratingBtn) {
+            openRatingPopover(ratingBtn.getAttribute('data-id'), ratingBtn);
+            return;
+          }
+
+          const editBtn = e.target.closest('.open-edit-btn');
+          if (editBtn) {
+            openGameModal(editBtn.getAttribute('data-id'));
+            return;
+          }
+
+          if (e.target.closest('[data-stop-expand="true"]')) {
+            return;
+          }
+
+          const row = e.target.closest('.game-row');
+          if (row) {
+            const id = row.getAttribute('data-id');
+            if (expandedIds.has(id)) {
+              expandedIds.delete(id);
+            } else {
+              expandedIds.add(id);
+            }
+            renderTable();
+          }
+        });
+
+        // Rating Popover Events
+        els.ratingPopoverBackdrop.addEventListener('click', closeRatingPopover);
+        els.closeRatingPopoverBtn.addEventListener('click', closeRatingPopover);
+        els.clearRatingBtn.addEventListener('click', function () {
+          if (activeRatingGameId) setGameRating(activeRatingGameId, 0);
+        });
+        els.ratingPopoverStars.addEventListener('click', function (e) {
+          const btn = e.target.closest('.popover-star-btn');
+          if (btn && activeRatingGameId) {
+            const star = parseInt(btn.getAttribute('data-star'), 10);
+            setGameRating(activeRatingGameId, star);
+          }
+        });
+
+        // Add / Edit Modal Events
+        els.openAddModalBtn.addEventListener('click', function () {
+          openGameModal(null);
+        });
+        els.closeModalBtn.addEventListener('click', closeGameModal);
+        els.cancelModalBtn.addEventListener('click', closeGameModal);
+        els.gameModal.addEventListener('click', function (e) {
+          if (e.target === els.gameModal) closeGameModal();
+        });
+
+        els.modalStarPicker.addEventListener('click', function (e) {
+          const btn = e.target.closest('.modal-star-btn');
+          if (!btn) return;
+          const clicked = parseInt(btn.getAttribute('data-modal-star'), 10);
+          modalRatingValue = (modalRatingValue === clicked) ? 0 : clicked;
+          renderModalStarPicker();
+        });
+
+        // App Store Autocomplete Input
+        els.gameTitleInput.addEventListener('input', function () {
+          const q = els.gameTitleInput.value.trim();
+          clearTimeout(searchDebounceTimer);
+          if (q.length < 2) {
+            closeAppStoreDropdown();
+            return;
+          }
+          searchDebounceTimer = setTimeout(function () {
+            searchAppStore(q);
+          }, 320);
+        });
+
+        els.appStoreDropdown.addEventListener('click', function (e) {
+          if (e.target.closest('#hideKeyboardBtn')) {
+            els.gameTitleInput.blur();
+            requestAnimationFrame(updateModalViewportLayout);
+            return;
+          }
+          if (e.target.closest('#closeAppStoreBtn')) {
+            closeAppStoreDropdown();
+            return;
+          }
+          const itemBtn = e.target.closest('.app-store-item');
+          if (itemBtn) {
+            const idx = parseInt(itemBtn.getAttribute('data-result-idx'), 10);
+            if (appStoreResults[idx]) {
+              applyAppStoreSelection(appStoreResults[idx]);
+            }
+          }
+        });
+
+        // Save Game Form
+        els.gameForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const title = els.gameTitleInput.value.trim();
+          if (!title) return;
+
+          const id = els.editGameId.value;
+          const payload = {
+            title: title,
+            played: els.gamePlayedInput.checked,
+            rating: modalRatingValue,
+            category: els.gameCategoryInput.value.trim() || 'Uncategorized',
+            vibe: els.gameVibeInput.value.trim() || '—',
+            notes: els.gameNotesInput.value.trim()
+          };
+
+          if (id) {
+            const idx = games.findIndex(function (g) { return g.id === id; });
+            if (idx !== -1) {
+              games[idx] = Object.assign({ id: id }, payload);
+            }
+            showToast('Updated "' + title + '"');
+          } else {
+            games.push(Object.assign({ id: 'g-' + Date.now() }, payload));
+            showToast('Added "' + title + '"');
+          }
+
+          saveGames();
+          refreshAll();
+          closeGameModal();
+        });
+
+        // Delete Game
+        els.deleteGameBtn.addEventListener('click', function () {
+          const id = els.editGameId.value;
+          const game = games.find(function (g) { return g.id === id; });
+          if (!game) return;
+          showConfirm(
+            'Delete Game',
+            'Remove "' + game.title + '" from your tracker?',
+            function () {
+              games = games.filter(function (g) { return g.id !== id; });
+              expandedIds.delete(id);
+              saveGames();
+              refreshAll();
+              closeGameModal();
+              showToast('Deleted "' + game.title + '"');
+            }
+          );
+        });
+
+        // Confirm Modal Events
+        els.confirmCancelBtn.addEventListener('click', closeConfirm);
+        els.confirmOkBtn.addEventListener('click', function () {
+          if (typeof confirmCallback === 'function') confirmCallback();
+          closeConfirm();
+        });
+
+        // Export Backup JSON
+        els.exportBtn.addEventListener('click', function () {
+          const today = new Date().toISOString().slice(0, 10);
+          const blob = new Blob([JSON.stringify(games, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'valeries-ipad-game-tracker-backup-' + today + '.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Backup exported!');
+        });
+
+        // Import Backup JSON
+        els.importInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (!Array.isArray(parsed)) throw new Error('Invalid format');
+              games = parsed.map(function (g, i) {
+                return {
+                  id: g.id || ('imp-' + Date.now() + '-' + i),
+                  title: String(g.title || 'Untitled Game'),
+                  played: Boolean(g.played),
+                  rating: Number(g.rating) || 0,
+                  category: String(g.category || 'Uncategorized'),
+                  vibe: String(g.vibe || '—'),
+                  notes: String(g.notes || '')
+                };
+              });
+              saveGames();
+              refreshAll();
+              showToast('Imported ' + games.length + ' games!');
+            } catch (err) {
+              showToast('Could not import file. Please choose a valid JSON backup.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Reset to Default
+        els.resetBtn.addEventListener('click', function () {
+          showConfirm(
+            'Reset to Default List',
+            'This will restore the original 62 games and clear your custom edits and ratings. Continue?',
+            function () {
+              games = DEFAULT_GAMES.map(function (g) { return Object.assign({}, g); });
+              expandedIds.clear();
+              statusFilter = 'all';
+              els.searchInput.value = '';
+              els.categoryFilter.value = 'all';
+              els.vibeFilter.value = 'all';
+              els.sortSelect.value = 'az';
+              saveGames();
+              refreshAll();
+              showToast('Reset to default 62 games.');
+            }
+          );
+        });
+
+        // Visual Viewport Resize (iPad Keyboard Handling)
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', updateModalViewportLayout);
+          window.visualViewport.addEventListener('scroll', updateModalViewportLayout);
+        }
+        window.addEventListener('resize', updateModalViewportLayout);
+
+        // Escape Key Support
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            if (!els.appStoreDropdown.classList.contains('hidden')) {
+              closeAppStoreDropdown();
+            } else if (!els.ratingPopover.classList.contains('hidden')) {
+              closeRatingPopover();
+            } else if (!els.confirmModal.classList.contains('hidden')) {
+              closeConfirm();
+            } else if (!els.gameModal.classList.contains('hidden')) {
+              closeGameModal();
+            }
+          }
+        });
+      }
+
+      // Initialize App
+      function initApp() {
+        loadGames();
+        bindEvents();
+        refreshAll();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
